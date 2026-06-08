@@ -1,0 +1,123 @@
+// 일차의료 통합관리 플랫폼 - 데이터 모델
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 환자
+// status: intensive(집중관리군) / monitor(비대면모니터링) / home(재택의료) / done(서비스종료)
+model Patient {
+  id        Int      @id @default(autoincrement())
+  name      String
+  birth     String // YYYY-MM-DD
+  sex       String // 남 / 여
+  age       Int
+  status    String // intensive | monitor | home | done
+  group     Int // 관리군 1~4
+  prog      Int      @default(0) // 케어플랜 진행률 0~100
+  progText  String   @default("진행중")
+  last      String // 최근 서비스 일자 YYYY-MM-DD
+  reg       String // 등록일 YYYY-MM-DD
+  dx        String   @default("") // 질병명, 콤마 구분
+  risks     String   @default("") // 생활습관 위험요인, 콤마 구분
+  phone     String?
+  address   String?
+  doctor    String? // 주치의
+  nurse     String? // 담당간호사
+  regNo     String? // 본원 등록번호 (지역사회 등록 환자는 null)
+  hba1c     String?
+  bp        String? // 혈압 142/88
+  program   String? // 프로그램명
+  pilot     Boolean  @default(false) // 재택의료 시범사업 대상
+  consent   Boolean  @default(true) // 개인정보 동의
+  createdAt DateTime @default(now())
+
+  carePlans      CarePlan[]
+  serviceRecords ServiceRecord[]
+  measurements   Measurement[]
+}
+
+// 측정 데이터 추이 (혈당·혈압·체중 시계열)
+model Measurement {
+  id        Int     @id @default(autoincrement())
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patientId Int
+  date      String // YYYY-MM-DD
+  fbs       Int? // 공복혈당 mg/dL
+  sys       Int? // 수축기 혈압
+  dia       Int? // 이완기 혈압
+  weight    Float? // 체중 kg
+}
+
+// 케어플랜
+model CarePlan {
+  id        Int     @id @default(autoincrement())
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patientId Int
+  title     String
+  goal      String
+  owner     String // 담당
+  period    String // 기간
+  statusTag String // on(진행중) | review(중간점검)
+  color     String  @default("green") // green | amber | blue
+}
+
+// 서비스 기록 (환자 상세 타임라인)
+model ServiceRecord {
+  id        Int     @id @default(autoincrement())
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patientId Int
+  date      String // YYYY-MM-DD
+  type      String // 방문 간호 / 대면 진료 / 영양 상담 ...
+  desc      String
+  by        String // 제공자
+  duration  String // 소요 시간
+  tone      String  @default("blue") // 타임라인 색: green/amber/blue
+}
+
+// 지역 연계 의원
+model Clinic {
+  id        Int    @id @default(autoincrement())
+  name      String
+  director  String // 대표원장
+  patients  Int    @default(0)
+  referOut  Int    @default(0) // 의뢰
+  referBack Int    @default(0) // 회송
+  lastLink  String // 최근 연계일
+}
+
+// 발송 이력 (주기적 환자관리)
+model SendHistory {
+  id          Int    @id @default(autoincrement())
+  date        String
+  dose        Int    @default(1) // 차수
+  targetGroup String // 대상 환자군
+  message     String
+  received    Int    @default(0) // 수신 인원
+}
+
+// 상담 (Two-way)
+model Consult {
+  id          Int    @id @default(autoincrement())
+  patientName String
+  source      String // intensive(집중관리군) | reply(교육 응답/질문) | refer(의원 의뢰)
+  sourceLabel String
+  type        String // 전화 / 화상 / 대면
+  status      String // 대기 / 진행중 / 예약
+  lastContact String
+}
+
+// 재택의료 방문
+model HomeCare {
+  id         Int    @id @default(autoincrement())
+  name       String
+  birth      String
+  dx         String // 주요 상병
+  cycle      String // 방문 주기
+  nextVisit  String // 다음 방문
+  owner      String // 담당
+}
