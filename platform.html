@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>일차의료 통합관리 플랫폼</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Lora:wght@500;600&display=swap');
+
+  :root{
+    --navy:#1a3a5c;
+    --navy-dark:#122a44;
+    --blue:#2d6cb5;
+    --blue-soft:#eaf2fb;
+    --green:#1f9d7a;
+    --green-soft:#e6f5f0;
+    --amber:#e08a1e;
+    --amber-soft:#fdf3e3;
+    --red:#d8453f;
+    --red-soft:#fbeae9;
+    --ink:#1c2733;
+    --muted:#6b7785;
+    --line:#e3e8ee;
+    --bg:#f4f6f9;
+    --card:#ffffff;
+    --radius:14px;
+    --shadow:0 1px 3px rgba(20,42,68,.06), 0 8px 24px rgba(20,42,68,.05);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Noto Sans KR',sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ===== Layout ===== */
+  .app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+
+  /* Sidebar */
+  .sidebar{
+    background:linear-gradient(180deg,var(--navy),var(--navy-dark));
+    color:#dce5ef;padding:26px 18px;position:sticky;top:0;height:100vh;
+  }
+  .brand{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:0 6px 26px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:18px}
+  .brand .logo{
+    width:38px;height:38px;border-radius:10px;background:var(--green);
+    display:grid;place-items:center;font-weight:900;color:#fff;font-size:18px;flex-shrink:0;
+  }
+  .brand h1{font-size:14px;font-weight:700;color:#fff;line-height:1.3}
+  .hosp-logo{display:block;width:150px;height:auto;background:#fff;border-radius:6px;padding:6px 9px}
+  .brand span{font-size:11px;color:#8ba3bd;font-weight:400}
+  .nav-label{font-size:11px;color:#7e95ad;letter-spacing:.08em;padding:14px 10px 6px}
+  .nav-item{
+    display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:9px;
+    color:#cdd9e6;font-size:14px;font-weight:500;cursor:pointer;margin-bottom:2px;transition:.15s;
+  }
+  .nav-item:hover{background:rgba(255,255,255,.07)}
+  .nav-item.active{background:var(--blue);color:#fff;font-weight:700}
+  .nav-item .ic{width:18px;text-align:center;font-size:16px}
+  .nav-sub{font-size:10.5px;color:#7e95ad;font-weight:400;letter-spacing:.03em;margin-left:29px}
+  .nav-item.active .nav-sub{color:#cfe0f2}
+  .nav-sub-item{
+    display:flex;align-items:center;gap:9px;padding:9px 12px 9px 22px;border-radius:9px;
+    color:#a9bcd0;font-size:13px;font-weight:500;cursor:pointer;margin:0 0 2px 14px;transition:.15s;
+  }
+  .nav-sub-item:hover{background:rgba(255,255,255,.07);color:#dce5ef}
+  .nav-sub-item.active{background:rgba(45,108,181,.45);color:#fff;font-weight:700}
+  .nav-sub-item .ic{font-size:13px;opacity:.7}
+
+  /* Main */
+  .main{padding:26px 34px 60px;overflow:auto}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+  .topbar h2{font-size:22px;font-weight:700;color:var(--navy)}
+  .topbar .crumb{font-size:12px;color:var(--muted);margin-top:3px}
+  .top-actions{display:flex;gap:10px;align-items:center}
+  .search{
+    background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 14px;
+    font-size:13px;width:240px;color:var(--ink);
+  }
+  .btn{
+    border:none;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:700;
+    cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:7px;transition:.15s;
+  }
+  .btn-primary{background:var(--blue);color:#fff}
+  .btn-primary:hover{background:#245a99}
+  .btn-ghost{background:#fff;border:1px solid var(--line);color:var(--navy)}
+  .btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+
+  /* ===== Stats ===== */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:26px}
+  .stat{
+    background:var(--card);border-radius:18px;padding:30px 28px;box-shadow:var(--shadow);
+    border:1px solid var(--line);position:relative;overflow:hidden;transition:.18s;
+  }
+  .stat:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(20,42,68,.1)}
+  .stat.clickable{cursor:pointer}
+  .stat::after{content:'';position:absolute;left:0;top:0;bottom:0;width:6px}
+  .stat.c-blue::after{background:var(--blue)}
+  .stat.c-red::after{background:var(--red)}
+  .stat.c-amber::after{background:var(--amber)}
+  .stat.c-green::after{background:var(--green)}
+  .stat .k{font-size:15px;color:var(--muted);font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:9px}
+  .stat .ic-box{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px}
+  .stat.c-blue .ic-box{background:var(--blue-soft);color:var(--blue)}
+  .stat.c-red .ic-box{background:var(--red-soft);color:var(--red)}
+  .stat.c-amber .ic-box{background:var(--amber-soft);color:var(--amber)}
+  .stat.c-green .ic-box{background:var(--green-soft);color:var(--green)}
+  .stat .v{font-size:48px;font-weight:900;color:var(--navy);font-family:'Lora',serif;line-height:1}
+  .stat .v small{font-size:18px;color:var(--muted);font-weight:500;font-family:'Noto Sans KR';margin-left:4px}
+
+  /* ===== Patient table ===== */
+  .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden}
+  .panel-head{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .panel-head h3{font-size:15px;font-weight:700;color:var(--navy)}
+  table{width:100%;border-collapse:collapse}
+  thead th{text-align:left;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.04em;padding:12px 22px;background:#fafbfc;border-bottom:1px solid var(--line)}
+  tbody td{padding:14px 22px;font-size:13.5px;border-bottom:1px solid #f0f3f6}
+  tbody tr{cursor:pointer;transition:.12s}
+  tbody tr:hover{background:var(--blue-soft)}
+  tbody tr:last-child td{border-bottom:none}
+  .pname{font-weight:700;color:var(--navy)}
+  .pid{font-size:11px;color:var(--muted)}
+  .tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:20px}
+  .tag.intensive{background:var(--red-soft);color:var(--red)}
+  .tag.monitor{background:var(--amber-soft);color:var(--amber)}
+  .tag.home{background:var(--green-soft);color:var(--green)}
+  .tag.done{background:#eef0f3;color:var(--muted)}
+  .prog{display:flex;align-items:center;gap:9px}
+  .prog .bar{width:74px;height:6px;background:#eef0f3;border-radius:4px;overflow:hidden}
+  .prog .fill{height:100%;background:var(--green);border-radius:4px}
+  .prog small{font-size:11px;color:var(--muted);font-weight:500}
+
+  /* ===== Patient detail ===== */
+  .view{display:none}
+  .view.active{display:block}
+  .detail{display:none}
+  .detail.show{display:block}
+
+  .pt-head{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);padding:24px 26px;margin-bottom:18px;display:flex;align-items:center;gap:20px}
+  .avatar{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,var(--blue),var(--navy));color:#fff;display:grid;place-items:center;font-size:24px;font-weight:900;flex-shrink:0}
+  .pt-head .info{flex:1}
+  .pt-head .info h2{font-size:21px;color:var(--navy);display:flex;align-items:center;gap:12px}
+  .pt-head .meta{display:flex;gap:18px;margin-top:8px;font-size:13px;color:var(--muted)}
+  .pt-head .meta b{color:var(--ink);font-weight:600}
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:20px}
+  .tab{padding:12px 22px;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.15s}
+  .tab:hover{color:var(--blue)}
+  .tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+  .tab-pane{display:none}
+  .tab-pane.active{display:block}
+
+  /* Detail grid */
+  .dgrid{display:grid;grid-template-columns:1fr 1.4fr;gap:18px}
+  .card-box{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);padding:20px 22px}
+  .card-box h4{font-size:14px;color:var(--navy);margin-bottom:16px;display:flex;align-items:center;gap:8px;font-weight:700}
+  .card-box h4 .ico{width:24px;height:24px;border-radius:7px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-size:13px}
+
+  .field{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed #eef0f3;font-size:13.5px}
+  .field:last-child{border-bottom:none}
+  .field .lab{color:var(--muted)}
+  .field .val{font-weight:600;color:var(--ink)}
+
+  /* Care plan cards */
+  .careplan{border:1px solid var(--line);border-radius:11px;padding:15px 16px;margin-bottom:12px;border-left:4px solid var(--green)}
+  .careplan:last-child{margin-bottom:0}
+  .careplan.amber{border-left-color:var(--amber)}
+  .careplan.blue{border-left-color:var(--blue)}
+  .careplan .cp-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+  .careplan .cp-title{font-size:14px;font-weight:700;color:var(--navy)}
+  .careplan .cp-goal{font-size:12.5px;color:var(--muted);line-height:1.5}
+  .careplan .cp-foot{display:flex;justify-content:space-between;align-items:center;margin-top:11px;font-size:11.5px;color:var(--muted)}
+  .mini-tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:14px}
+  .mini-tag.on{background:var(--green-soft);color:var(--green)}
+  .mini-tag.review{background:var(--amber-soft);color:var(--amber)}
+
+  /* Service records */
+  .svc-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .timeline{position:relative;padding-left:26px}
+  .timeline::before{content:'';position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .tl-item{position:relative;margin-bottom:18px}
+  .tl-item::before{content:'';position:absolute;left:-22px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 2px var(--blue)}
+  .tl-item.green::before{background:var(--green);box-shadow:0 0 0 2px var(--green)}
+  .tl-item.amber::before{background:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+  .tl-card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:14px 16px}
+  .tl-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .tl-type{font-size:13.5px;font-weight:700;color:var(--navy)}
+  .tl-date{font-size:11.5px;color:var(--muted)}
+  .tl-desc{font-size:13px;color:#41505f;line-height:1.55}
+  .tl-by{font-size:11.5px;color:var(--muted);margin-top:8px;display:flex;align-items:center;gap:6px}
+
+  /* Add service form (inline mock) */
+  .svc-form{background:var(--blue-soft);border:1px dashed var(--blue);border-radius:12px;padding:18px;margin-bottom:20px}
+  .svc-form .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .svc-form label{font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:6px}
+  .svc-form input,.svc-form select,.svc-form textarea{
+    width:100%;border:1px solid #cdd9e6;border-radius:8px;padding:9px 12px;font-size:13px;font-family:inherit;background:#fff;
+  }
+  .svc-form textarea{resize:vertical;min-height:60px}
+  .back{font-size:13px;color:var(--blue);cursor:pointer;font-weight:600;margin-bottom:14px;display:inline-flex;align-items:center;gap:5px}
+  .back:hover{text-decoration:underline}
+
+  /* ===== Register form ===== */
+  .reg-grid{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+  .qr-box{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);padding:24px;text-align:center;position:sticky;top:20px}
+  .qr-box h4{font-size:14px;color:var(--navy);margin-bottom:6px;font-weight:700}
+  .qr-box p{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:18px}
+  .qr-img{width:180px;height:180px;margin:0 auto 16px;border-radius:14px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;padding:14px}
+  .qr-img svg{width:100%;height:100%}
+  .qr-note{font-size:11.5px;color:var(--muted);background:var(--blue-soft);border-radius:8px;padding:10px 12px;line-height:1.5}
+
+  .reg-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);padding:26px 28px}
+  .reg-sec{margin-bottom:26px}
+  .reg-sec:last-child{margin-bottom:0}
+  .reg-sec > .sec-title{font-size:13px;font-weight:700;color:var(--blue);letter-spacing:.02em;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--blue-soft);display:flex;align-items:center;gap:8px}
+  .reg-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .reg-row.full{grid-template-columns:1fr}
+  .reg-field label{font-size:12.5px;font-weight:700;color:var(--ink);display:block;margin-bottom:7px}
+  .reg-field label .req{color:var(--red);margin-left:3px}
+  .reg-field input,.reg-field select{
+    width:100%;border:1px solid #cdd9e6;border-radius:9px;padding:11px 13px;font-size:13.5px;font-family:inherit;background:#fff;transition:.15s;
+  }
+  .reg-field input:focus,.reg-field select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+
+  .radio-group{display:flex;gap:10px;flex-wrap:wrap}
+  .radio-pill{position:relative}
+  .radio-pill input{position:absolute;opacity:0}
+  .radio-pill label{
+    display:inline-block;padding:10px 18px;border:1.5px solid var(--line);border-radius:10px;
+    font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;transition:.15s;margin:0;
+  }
+  .radio-pill input:checked + label{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)}
+
+  .chk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .chk-grid.cols4{grid-template-columns:repeat(4,1fr)}
+  .chk-item{position:relative}
+  .chk-item input{position:absolute;opacity:0}
+  .chk-item label{
+    display:flex;align-items:center;gap:9px;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;
+    font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;transition:.15s;margin:0;
+  }
+  .chk-item label .box{width:18px;height:18px;border:2px solid #cbd5e1;border-radius:5px;flex-shrink:0;display:grid;place-items:center;font-size:12px;color:#fff;transition:.15s}
+  .chk-item input:checked + label{border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:700}
+  .chk-item input:checked + label .box{background:var(--green);border-color:var(--green)}
+
+  .group-pill input:checked + label{border-color:var(--amber);background:var(--amber-soft);color:var(--amber)}
+
+  .consent{background:var(--amber-soft);border:1px solid #f0d9af;border-radius:12px;padding:16px 18px;margin-top:8px}
+  .consent .ctitle{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px}
+  .consent .ctext{font-size:12px;color:#6b6150;line-height:1.6;margin-bottom:12px;max-height:80px;overflow:auto;background:#fff;border:1px solid #f0d9af;border-radius:8px;padding:10px 12px}
+  .consent-chk{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .consent-chk input{width:18px;height:18px;accent-color:var(--amber)}
+  .consent-chk span{font-size:13.5px;font-weight:700;color:var(--navy)}
+
+  .reg-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+
+  /* ===== Dashboard charts (mockup) ===== */
+  .donut{
+    width:120px;height:120px;border-radius:50%;flex-shrink:0;position:relative;
+    background:conic-gradient(var(--blue) 0% calc(var(--m)*1%), var(--green) calc(var(--m)*1%) 100%);
+  }
+  .donut-hole{
+    position:absolute;inset:22px;background:#fff;border-radius:50%;display:grid;place-items:center;text-align:center;
+  }
+  .donut-hole b{font-size:24px;color:var(--navy);font-family:'Lora',serif;line-height:1}
+  .donut-hole small{font-size:11px;color:var(--muted)}
+  .legend-row{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px dashed #eef0f3;font-size:13px}
+  .legend-row:last-child{border-bottom:none}
+  .lg-dot{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+  .lg-lab{flex:1;color:var(--ink);font-weight:600}
+  .lg-val{color:var(--muted);font-weight:600;font-size:12.5px}
+
+  .agechart{display:flex;align-items:flex-end;justify-content:space-around;gap:14px;height:140px;padding:10px 4px 0}
+  .age-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:8px}
+  .age-bar{width:100%;max-width:46px;background:linear-gradient(180deg,var(--blue),#5b9bd8);border-radius:7px 7px 0 0;transition:.3s}
+  .age-col span{font-size:11.5px;color:var(--muted);font-weight:600}
+
+  .rank{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#eef0f3;color:var(--muted);font-weight:800;font-size:12.5px}
+  .rank.r1{background:var(--amber);color:#fff}
+  .rank.r2{background:#9db3c7;color:#fff}
+  .rank.r3{background:#cd9b6a;color:#fff}
+  .rate-bar{width:100%;max-width:200px;height:8px;background:#eef0f3;border-radius:5px;overflow:hidden}
+  .rate-fill{height:100%;background:var(--blue);border-radius:5px}
+
+  /* ===== Filter panel ===== */
+  .filter-panel{display:none;padding:20px 22px;background:#fafbfc;border-bottom:1px solid var(--line)}
+  .filter-panel.open{display:block}
+  .filter-row{display:flex;gap:30px;margin-bottom:18px;flex-wrap:wrap}
+  .filter-row:last-of-type{margin-bottom:0}
+  .filter-field{flex:1;min-width:240px}
+  .filter-field.full{flex:1 1 100%}
+  .filter-field label{display:block;font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:9px}
+  .filter-inline{display:flex;align-items:center;gap:8px}
+  .filter-inline select,.filter-inline input,.filter-inline input[type="date"]{
+    border:1px solid #cdd9e6;border-radius:8px;padding:9px 11px;font-size:13px;font-family:inherit;background:#fff;
+  }
+  .filter-inline .unit{font-size:13px;color:var(--muted)}
+  .filter-chips{display:flex;gap:8px;flex-wrap:wrap}
+  .fchip input{position:absolute;opacity:0}
+  .fchip label{
+    display:inline-block;padding:8px 15px;border:1.5px solid var(--line);border-radius:20px;
+    font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;transition:.15s;background:#fff;
+  }
+  .fchip input:checked + label{border-color:var(--blue);background:var(--blue);color:#fff}
+  .filter-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px dashed var(--line)}
+
+  /* 빠른 필터 토글 */
+  .filter-quick{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    background:var(--blue-soft);border:1px solid #d6e4f5;border-radius:10px;
+    padding:12px 16px;margin-bottom:18px;
+  }
+  .toggle-switch{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .toggle-switch input{position:absolute;opacity:0}
+  .ts-track{width:40px;height:22px;border-radius:20px;background:#c3d2e2;position:relative;transition:.2s;flex-shrink:0}
+  .ts-knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .toggle-switch input:checked + .ts-track{background:var(--blue)}
+  .toggle-switch input:checked + .ts-track .ts-knob{left:21px}
+  .ts-label{font-size:13.5px;font-weight:700;color:var(--navy)}
+  .filter-quick-hint{font-size:12px;color:var(--muted)}
+
+  /* ===== One-way / Two-way 화면 공통 ===== */
+  .way-badge{font-size:11px;font-weight:800;padding:3px 10px;border-radius:14px;vertical-align:middle;margin-left:8px}
+  .way-badge.one{background:var(--blue-soft);color:var(--blue)}
+  .way-badge.two{background:var(--green-soft);color:var(--green)}
+  .info-banner{
+    display:flex;align-items:flex-start;gap:13px;background:var(--blue-soft);border:1px solid #d6e4f5;
+    border-radius:12px;padding:15px 18px;margin-bottom:20px;
+  }
+  .info-banner .ib-icon{font-size:22px;line-height:1.2}
+  .info-banner b{color:var(--navy);font-size:13.5px}
+  .info-banner div{font-size:12.5px;color:#4a5b6d;line-height:1.6}
+
+  /* AI 문구 생성 */
+  .ai-panel{border:1px solid #d6e4f5}
+  .ai-target{display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:14px}
+  .ai-target-label{font-size:12px;font-weight:700;color:var(--muted);margin-right:4px}
+  .ai-chip{font-size:12px;font-weight:700;background:var(--navy);color:#fff;padding:4px 11px;border-radius:14px}
+  .ai-clinic-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .ai-clinic-row label{font-size:12.5px;font-weight:700;color:var(--navy)}
+  .ai-clinic-row select{border:1px solid #cdd9e6;border-radius:9px;padding:9px 12px;font-size:13px;font-family:inherit;background:#fff;min-width:210px}
+  .ai-clinic-hint{font-size:11.5px;color:var(--muted)}
+  .row-chk{width:17px;height:17px;accent-color:var(--blue);cursor:pointer}
+  .ai-textarea{
+    width:100%;min-height:120px;border:1.5px solid #cdd9e6;border-radius:10px;padding:14px;
+    font-size:14px;font-family:inherit;line-height:1.7;resize:vertical;background:#fff;
+  }
+  .ai-textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+
+  /* 서비스 기록 발송 이력 */
+  .dose-tag{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:14px;background:var(--blue-soft);color:var(--blue)}
+  .dose-tag.d2{background:var(--amber-soft);color:var(--amber)}
+  .dose-tag.d3{background:var(--green-soft);color:var(--green)}
+  .msg-cell{color:#41505f;font-size:12.5px;max-width:420px;line-height:1.55;white-space:normal;word-break:break-word}
+  .btn-sm{border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
+  .btn-sm:hover{background:var(--blue);color:#fff}
+
+  /* 상담 유입 경로 태그 */
+  .src-tag{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:14px}
+  .src-tag.intensive{background:var(--red-soft);color:var(--red)}
+  .src-tag.reply{background:var(--blue-soft);color:var(--blue)}
+  .src-tag.refer{background:var(--amber-soft);color:var(--amber)}
+
+  /* 고급 기능 도구 그리드 */
+  .tool-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .tool-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;
+    text-decoration:none;display:block;transition:.18s;box-shadow:var(--shadow);
+  }
+  .tool-card:hover{transform:translateY(-3px);border-color:var(--blue);box-shadow:0 10px 28px rgba(20,42,68,.1)}
+  .tool-card .tc-ic{font-size:30px;display:block;margin-bottom:12px}
+  .tool-card b{display:block;font-size:15px;color:var(--navy);margin-bottom:5px}
+  .tool-card p{font-size:12.5px;color:var(--muted);line-height:1.5}
+
+  /* ===== Control center ===== */
+  .control-center{
+    background:linear-gradient(135deg,var(--navy),var(--navy-dark));
+    border-radius:var(--radius);padding:20px 24px;margin-bottom:22px;box-shadow:var(--shadow);
+  }
+  .cc-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
+  .cc-head h3{color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;gap:9px}
+  .cc-icon{font-size:18px}
+  .cc-sub{color:#8ba3bd;font-size:12px}
+
+  .cc-dotgrid{
+    display:grid;grid-template-columns:repeat(auto-fill,18px);gap:6px;
+    background:rgba(0,0,0,.18);border-radius:10px;padding:16px;margin-bottom:16px;
+    grid-auto-rows:18px;max-height:66px;overflow:hidden;box-sizing:content-box;
+  }
+  .cc-px{
+    width:18px;height:18px;border-radius:5px;transition:.15s;cursor:pointer;
+  }
+  .cc-px:hover{transform:scale(1.25);z-index:2}
+  .cc-px.red{background:#ff4d4d;box-shadow:0 0 5px rgba(255,77,77,.6)}
+  .cc-px.amber{background:#ffb52e;box-shadow:0 0 5px rgba(255,181,46,.6)}
+  .cc-px.green{background:#2bd99a;box-shadow:0 0 5px rgba(43,217,154,.6)}
+  .cc-px.black{background:#3c4a59;border:1px solid #55677a}
+
+  .cc-legend{display:flex;flex-wrap:wrap;gap:20px}
+  .ccl{display:flex;align-items:center;gap:7px;color:#cdd9e6;font-size:12.5px;font-weight:500}
+  .ccl b{color:#fff;font-weight:800;margin-left:2px}
+  .ccl-dot{width:13px;height:13px;border-radius:4px;flex-shrink:0}
+  .ccl-dot.red{background:#ff4d4d}
+  .ccl-dot.amber{background:#ffb52e}
+  .ccl-dot.green{background:#2bd99a}
+  .ccl-dot.black{background:#3c4a59;border:1px solid #55677a}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== Sidebar ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="hosp-logo" src="data:image/png;base64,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" alt="국민건강보험 일산병원">
+      <div>
+        <h1>일차의료 통합관리 플랫폼</h1>
+        <span>일차의료개발센터</span>
+      </div>
+    </div>
+    <div class="nav-label">메뉴</div>
+    <div class="nav-item active" data-view="dashboard" onclick="showView('dashboard',this)"><span class="ic">▦</span> 대시보드</div>
+    <div class="nav-item" data-view="education" onclick="showView('education',this)"><span class="ic">📨</span> 맞춤 환자관리<br><span class="nav-sub">One-way</span></div>
+    <div class="nav-sub-item" data-view="services" onclick="showView('services',this)"><span class="ic">↳</span> 주기적 환자관리</div>
+    <div class="nav-item" data-view="consult" onclick="showView('consult',this)"><span class="ic">💬</span> 환자 상담<br><span class="nav-sub">Two-way</span></div>
+    <div class="nav-item" data-view="homecare" onclick="showView('homecare',this)"><span class="ic">🏠</span> 재택의료</div>
+    <div class="nav-item" data-view="clinics" onclick="showView('clinics',this)"><span class="ic">🏥</span> 지역의원 연계</div>
+    <div class="nav-item" data-view="advanced" onclick="showView('advanced',this)"><span class="ic">⚡</span> 고급 기능</div>
+  </aside>
+
+  <!-- ===== Main ===== -->
+  <main class="main">
+
+    <!-- ===== VIEW: 대시보드 ===== -->
+    <div class="view active" id="view-dashboard">
+      <div class="topbar">
+        <div>
+          <h2>대시보드</h2>
+          <div class="crumb">홈 / 대시보드</div>
+        </div>
+        <div class="top-actions">
+          <button class="btn btn-primary" onclick="goRegister()">＋ 환자 등록</button>
+        </div>
+      </div>
+
+      <!-- 신호등 체계 (관제센터) -->
+      <div class="control-center">
+        <div class="cc-head">
+          <h3><span class="cc-icon">🚦</span> 신호등 체계 관제센터</h3>
+          <span class="cc-sub">환자 1명 = dot 1개 · 전체 148명</span>
+        </div>
+        <div class="cc-dotgrid" id="ccDotGrid"></div>
+        <div class="cc-legend">
+          <span class="ccl"><i class="ccl-dot red"></i>집중관리군 <b>23</b></span>
+          <span class="ccl"><i class="ccl-dot amber"></i>비대면 모니터링 <b>61</b></span>
+          <span class="ccl"><i class="ccl-dot green"></i>안정/추적관리 <b>52</b></span>
+          <span class="ccl"><i class="ccl-dot black"></i>서비스종료 <b>12</b></span>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat c-blue clickable" onclick="goPatients()">
+          <div class="k"><span class="ic-box">👥</span> 전체 환자</div>
+          <div class="v">148 <small>명</small></div>
+        </div>
+        <div class="stat c-red clickable" onclick="goPatients()">
+          <div class="k"><span class="ic-box">🔴</span> 집중관리군</div>
+          <div class="v">23 <small>명</small></div>
+        </div>
+        <div class="stat c-amber clickable" onclick="goPatients()">
+          <div class="k"><span class="ic-box">✨</span> 이번 달 신규 환자</div>
+          <div class="v">9 <small>명</small></div>
+        </div>
+        <div class="stat c-green">
+          <div class="k"><span class="ic-box">🏠</span> 재택의료 대상자</div>
+          <div class="v">42 <small>명</small></div>
+        </div>
+      </div>
+
+      <div class="dgrid" style="grid-template-columns:1fr 1fr;margin-top:6px">
+        <div class="card-box">
+          <h4><span class="ico">🏥</span> 산하 기관별 환자 현황</h4>
+          <div class="field"><span class="lab">일산병원 일차의료센터</span><span class="val">84명</span></div>
+          <div class="field"><span class="lab">○○구 보건소 연계</span><span class="val">37명</span></div>
+          <div class="field"><span class="lab">△△ 보건지소</span><span class="val">19명</span></div>
+          <div class="field"><span class="lab">방문진료 협력의원</span><span class="val">8명</span></div>
+        </div>
+        <div class="card-box">
+          <h4><span class="ico">📊</span> 환자군 분포</h4>
+          <p style="color:var(--muted);font-size:13px;padding:36px 0;text-align:center;border:1px dashed var(--line);border-radius:10px">
+            집중관리군 · 비대면모니터링 · 재택의료 등<br>환자군 분포 차트 영역 (도넛/막대 그래프)
+          </p>
+        </div>
+      </div>
+
+      <div class="dgrid" style="grid-template-columns:1fr 1fr;margin-top:20px">
+        <!-- 성별 분포 -->
+        <div class="card-box">
+          <h4><span class="ico">⚥</span> 성별 분포</h4>
+          <div style="display:flex;align-items:center;gap:24px;padding:8px 0">
+            <div class="donut" style="--m:54">
+              <div class="donut-hole"><b>148</b><small>전체</small></div>
+            </div>
+            <div style="flex:1">
+              <div class="legend-row"><span class="lg-dot" style="background:var(--blue)"></span><span class="lg-lab">남성</span><span class="lg-val">80명 · 54%</span></div>
+              <div class="legend-row"><span class="lg-dot" style="background:var(--green)"></span><span class="lg-lab">여성</span><span class="lg-val">68명 · 46%</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 연령대 분포 -->
+        <div class="card-box">
+          <h4><span class="ico">📈</span> 연령대 분포</h4>
+          <div class="agechart">
+            <div class="age-col"><div class="age-bar" style="height:18%"></div><span>~49</span></div>
+            <div class="age-col"><div class="age-bar" style="height:34%"></div><span>50s</span></div>
+            <div class="age-col"><div class="age-bar" style="height:62%"></div><span>60s</span></div>
+            <div class="age-col"><div class="age-bar" style="height:100%"></div><span>70s</span></div>
+            <div class="age-col"><div class="age-bar" style="height:48%"></div><span>80+</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 주요 질병 Top 10 -->
+      <div class="panel" style="margin-top:20px">
+        <div class="panel-head"><h3>주요 질병 Top 10 현황</h3><span style="font-size:12px;color:var(--muted)">중복 상병 포함</span></div>
+        <table>
+          <thead><tr><th style="width:60px">순위</th><th>질병명</th><th style="width:90px">환자 수</th><th>비율</th></tr></thead>
+          <tbody>
+            <tr><td><span class="rank r1">1</span></td><td>고혈압</td><td>92명</td><td><div class="rate-bar"><div class="rate-fill" style="width:100%"></div></div></td></tr>
+            <tr><td><span class="rank r2">2</span></td><td>제2형 당뇨병</td><td>78명</td><td><div class="rate-bar"><div class="rate-fill" style="width:85%"></div></div></td></tr>
+            <tr><td><span class="rank r3">3</span></td><td>이상지질혈증</td><td>64명</td><td><div class="rate-bar"><div class="rate-fill" style="width:70%"></div></div></td></tr>
+            <tr><td><span class="rank">4</span></td><td>퇴행성관절염</td><td>41명</td><td><div class="rate-bar"><div class="rate-fill" style="width:45%"></div></div></td></tr>
+            <tr><td><span class="rank">5</span></td><td>골다공증</td><td>33명</td><td><div class="rate-bar"><div class="rate-fill" style="width:36%"></div></div></td></tr>
+            <tr><td><span class="rank">6</span></td><td>심뇌혈관질환</td><td>27명</td><td><div class="rate-bar"><div class="rate-fill" style="width:29%"></div></div></td></tr>
+            <tr><td><span class="rank">7</span></td><td>COPD/천식</td><td>19명</td><td><div class="rate-bar"><div class="rate-fill" style="width:21%"></div></div></td></tr>
+            <tr><td><span class="rank">8</span></td><td>인지저하/치매</td><td>15명</td><td><div class="rate-bar"><div class="rate-fill" style="width:16%"></div></div></td></tr>
+            <tr><td><span class="rank">9</span></td><td>암</td><td>11명</td><td><div class="rate-bar"><div class="rate-fill" style="width:12%"></div></div></td></tr>
+            <tr><td><span class="rank">10</span></td><td>기타</td><td>8명</td><td><div class="rate-bar"><div class="rate-fill" style="width:9%"></div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== VIEW: 환자 목록 ===== -->
+    <div class="view" id="view-education">
+      <div class="topbar">
+        <div>
+          <h2>맞춤 환자관리 <span class="way-badge one">One-way</span></h2>
+          <div class="crumb">홈 / 맞춤 환자관리</div>
+        </div>
+      </div>
+
+      <div class="info-banner">
+        <span class="ib-icon">📨</span>
+        <div><b>환자군·특성별 맞춤 환자교육 (One-way)</b><br>아래에서 대상 환자군을 필터로 선정하면, 그 특성에 맞는 AI 교육 문구를 생성·수정한 뒤 대상자에게 일괄 발송할 수 있습니다.</div>
+      </div>
+
+      <!-- ① 대상 환자군 필터 -->
+      <div class="panel" style="margin-bottom:18px">
+        <div class="panel-head">
+          <h3>① 대상 환자군 선정 <span id="patientCount" style="color:var(--muted);font-weight:500">148명</span></h3>
+          <button class="btn btn-ghost" onclick="toggleFilter()">필터 ▾</button>
+        </div>
+
+        <!-- 필터 패널 -->
+        <div class="filter-panel" id="filterPanel">
+          <!-- 빠른 필터: 종결 제외 활성 환자 -->
+          <div class="filter-quick">
+            <label class="toggle-switch">
+              <input type="checkbox" id="activeOnly">
+              <span class="ts-track"><span class="ts-knob"></span></span>
+              <span class="ts-label">종결 제외 활성 환자만 보기</span>
+            </label>
+            <span class="filter-quick-hint">서비스종료 환자를 제외한 현재 관리 중인 환자만 표시합니다.</span>
+          </div>
+
+          <div class="filter-row">
+            <!-- 나이 -->
+            <div class="filter-field">
+              <label>나이</label>
+              <div class="filter-inline">
+                <select id="ageOp">
+                  <option>전체</option>
+                  <option>이상</option>
+                  <option>이하</option>
+                </select>
+                <input type="number" id="ageVal" placeholder="예: 65" style="width:90px">
+                <span class="unit">세</span>
+              </div>
+            </div>
+            <!-- 등록일자 -->
+            <div class="filter-field">
+              <label>등록일자</label>
+              <div class="filter-inline">
+                <input type="date" id="dateFrom">
+                <span class="unit">~</span>
+                <input type="date" id="dateTo">
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <!-- 군별 분류 -->
+            <div class="filter-field">
+              <label>관리군 분류</label>
+              <div class="filter-chips">
+                <span class="fchip"><input type="checkbox" id="fg1"><label for="fg1">1군</label></span>
+                <span class="fchip"><input type="checkbox" id="fg2"><label for="fg2">2군</label></span>
+                <span class="fchip"><input type="checkbox" id="fg3"><label for="fg3">3군</label></span>
+                <span class="fchip"><input type="checkbox" id="fg4"><label for="fg4">4군</label></span>
+              </div>
+            </div>
+            <!-- 환자 상태 -->
+            <div class="filter-field">
+              <label>환자 상태</label>
+              <div class="filter-chips">
+                <span class="fchip"><input type="checkbox" id="fs1"><label for="fs1">집중관리군</label></span>
+                <span class="fchip"><input type="checkbox" id="fs3"><label for="fs3">종결 환자</label></span>
+                <span class="fchip"><input type="checkbox" id="fs4"><label for="fs4">재택의료 환자</label></span>
+                <span class="fchip"><input type="checkbox" id="fs5"><label for="fs5">비대면모니터링 환자</label></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <!-- 생활습관 -->
+            <div class="filter-field">
+              <label>생활습관 위험요인</label>
+              <div class="filter-chips">
+                <span class="fchip"><input type="checkbox" id="fr1"><label for="fr1">흡연</label></span>
+                <span class="fchip"><input type="checkbox" id="fr2"><label for="fr2">음주</label></span>
+                <span class="fchip"><input type="checkbox" id="fr3"><label for="fr3">운동부족</label></span>
+                <span class="fchip"><input type="checkbox" id="fr4"><label for="fr4">영양불량</label></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <!-- 질병 -->
+            <div class="filter-field full">
+              <label>질병</label>
+              <div class="filter-chips">
+                <span class="fchip"><input type="checkbox" id="fd1"><label for="fd1">고혈압</label></span>
+                <span class="fchip"><input type="checkbox" id="fd2"><label for="fd2">당뇨병</label></span>
+                <span class="fchip"><input type="checkbox" id="fd3"><label for="fd3">이상지질혈증</label></span>
+                <span class="fchip"><input type="checkbox" id="fd4"><label for="fd4">심뇌혈관질환</label></span>
+                <span class="fchip"><input type="checkbox" id="fd5"><label for="fd5">퇴행성관절염</label></span>
+                <span class="fchip"><input type="checkbox" id="fd6"><label for="fd6">골다공증</label></span>
+                <span class="fchip"><input type="checkbox" id="fd7"><label for="fd7">인지저하/치매</label></span>
+                <span class="fchip"><input type="checkbox" id="fd8"><label for="fd8">COPD/천식</label></span>
+                <span class="fchip"><input type="checkbox" id="fd9"><label for="fd9">암</label></span>
+                <span class="fchip"><input type="checkbox" id="fd10"><label for="fd10">기타</label></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-actions">
+            <button class="btn btn-ghost" onclick="resetFilter()">초기화</button>
+            <button class="btn btn-primary" onclick="applyFilter()">필터 적용</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ② AI 환자교육 문구 생성·수정 -->
+      <div class="panel ai-panel" style="margin-bottom:18px">
+        <div class="panel-head">
+          <h3>② AI 환자교육 문구 생성</h3>
+          <span style="font-size:12px;color:var(--muted)">선정한 환자군 특성으로 문구를 자동 생성합니다</span>
+        </div>
+        <div style="padding:18px 22px">
+          <div class="ai-target" id="aiTarget">
+            <span class="ai-target-label">현재 대상</span>
+            <span class="ai-chip">60세 이상</span><span class="ai-chip">남성</span><span class="ai-chip">골다공증</span><span class="ai-chip">고혈압</span><span class="ai-chip">흡연</span>
+            <span style="margin-left:auto;font-weight:700;color:var(--blue)">18명</span>
+          </div>
+
+          <div class="ai-clinic-row">
+            <label for="clinicSelect">발신 의원명</label>
+            <select id="clinicSelect" onchange="updateClinicNote()">
+              <option value="">의원명 선택 (문구에 삽입)</option>
+              <option>일산365의원</option>
+              <option>백석연합의원</option>
+              <option>마두가정의학과의원</option>
+              <option>주엽내과의원</option>
+              <option>대화제일의원</option>
+              <option>호수공원가정의학과</option>
+            </select>
+            <span class="ai-clinic-hint">선택한 의원 이름이 교육 문구 앞에 표기됩니다.</span>
+          </div>
+
+          <button class="btn btn-primary" style="margin:4px 0 16px" onclick="genMessage()">✨ AI 문구 생성</button>
+          <label style="display:block;font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:7px">생성된 문구 (수정 가능)</label>
+          <textarea id="aiMsg" class="ai-textarea" oninput="updateCharCount()" placeholder="‘AI 문구 생성’을 누르면 대상군 특성에 맞는 교육 문구가 여기에 생성됩니다. 자유롭게 수정할 수 있습니다."></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+            <span style="font-size:11.5px;color:var(--muted)">※ AI 생성 문구는 발송 전 반드시 검토·수정하세요.</span>
+            <span style="font-size:11.5px;color:var(--muted)"><span id="charCount">0</span> / 90자 (SMS 기준)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ③ 대상 환자 리스트 + 발송 -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3>③ 발송 대상 환자 <span id="selCount" style="color:var(--blue);font-weight:700;font-size:13px">0명 선택</span></h3>
+          <button class="btn btn-primary" onclick="sendEducation()">📨 환자교육 문자 발송</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:42px"><input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)" class="row-chk"></th>
+              <th>환자명 / 생년월일</th>
+              <th>성별·나이</th>
+              <th>주요 상병</th>
+              <th>분류</th>
+              <th>케어플랜 진행</th>
+              <th>최근 서비스</th>
+            </tr>
+          </thead>
+          <tbody id="patientTbody"></tbody>
+        </table>
+        <div id="noResult" style="display:none;padding:40px;text-align:center;color:var(--muted);font-size:14px">조건에 맞는 환자가 없습니다.</div>
+      </div>
+    </div>
+
+    <!-- ===== VIEW: 서비스 기록 (발송 이력 + 후속 발송) ===== -->
+    <div class="view" id="view-services">
+      <div class="topbar">
+        <div><h2>주기적 환자관리</h2><div class="crumb">홈 / 맞춤 환자관리 / 주기적 환자관리</div></div>
+      </div>
+
+      <!-- 필터 박스 -->
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><h3>발송 이력 조회</h3></div>
+        <div style="padding:18px 22px;background:#fafbfc">
+          <div class="filter-row">
+            <div class="filter-field">
+              <label>날짜</label>
+              <div class="filter-inline">
+                <input type="date"><span class="unit">~</span><input type="date">
+              </div>
+            </div>
+            <div class="filter-field">
+              <label>환자군</label>
+              <div class="filter-chips">
+                <span class="fchip"><input type="checkbox" id="svf1"><label for="svf1">집중관리군</label></span>
+                <span class="fchip"><input type="checkbox" id="svf2"><label for="svf2">비대면모니터링</label></span>
+                <span class="fchip"><input type="checkbox" id="svf3"><label for="svf3">재택의료</label></span>
+              </div>
+            </div>
+          </div>
+          <div class="filter-row">
+            <div class="filter-field full">
+              <label>발송 문구 내용 검색</label>
+              <input type="text" placeholder="문구에 포함된 단어로 검색 (예: 골다공증, 혈압)" style="width:100%;border:1px solid #cdd9e6;border-radius:9px;padding:11px 13px;font-size:13.5px;font-family:inherit">
+            </div>
+          </div>
+          <div class="filter-actions"><button class="btn btn-ghost">초기화</button><button class="btn btn-primary">조회</button></div>
+        </div>
+      </div>
+
+      <!-- 발송 이력 로그 -->
+      <div class="panel">
+        <div class="panel-head"><h3>발송 이력 <span style="color:var(--muted);font-weight:500">총 5건</span></h3></div>
+        <table>
+          <thead><tr><th style="width:110px">발송일</th><th style="width:70px">차수</th><th>대상 환자군</th><th>발송 문구</th><th style="width:80px">수신</th><th style="width:130px">후속</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>2026-06-03</td><td><span class="dose-tag">1차</span></td>
+              <td>60세↑ 남성 · 골다공증+고혈압 · 흡연</td>
+              <td class="msg-cell">[일산365의원] 골다공증과 고혈압을 함께 관리 중이신 어르신께 안내드립니다. 흡연은 뼈 건강과 혈압 모두에 해로우니 금연이 가장 중요합니다. 짜지 않게 드시고 가벼운 걷기 운동을 꾸준히 해주세요. 궁금하신 점은 회신 주시면 상담 도와드리겠습니다.</td>
+              <td>18명</td>
+              <td><button class="btn-sm" onclick="goEducation()">2차 발송 →</button></td>
+            </tr>
+            <tr>
+              <td>2026-05-28</td><td><span class="dose-tag">1차</span></td>
+              <td>당뇨병 · 비대면모니터링</td>
+              <td class="msg-cell">[백석연합의원] 식후 혈당 관리를 위해 규칙적인 식사 시간을 지켜주세요. 단 음료와 과식을 줄이고, 식후 가벼운 산책을 권합니다. 혈당이 높게 측정되면 센터로 연락 주세요.</td>
+              <td>34명</td>
+              <td><button class="btn-sm" onclick="goEducation()">2차 발송 →</button></td>
+            </tr>
+            <tr>
+              <td>2026-05-20</td><td><span class="dose-tag d2">2차</span></td>
+              <td>고혈압 · 안정/추적관리</td>
+              <td class="msg-cell">[마두가정의학과의원] 지난번 안내드린 혈압 수첩 작성은 잘 되고 계신가요? 아침·저녁 같은 시간에 혈압을 재고 기록해 주세요. 다음 진료 때 수첩을 가져오시면 도움이 됩니다.</td>
+              <td>41명</td>
+              <td><button class="btn-sm" onclick="goEducation()">3차 발송 →</button></td>
+            </tr>
+            <tr>
+              <td>2026-05-14</td><td><span class="dose-tag">1차</span></td>
+              <td>재택의료 · 퇴행성관절염</td>
+              <td class="msg-cell">[주엽내과의원] 관절 통증을 줄이는 가벼운 실내 운동을 소개합니다. 무리한 동작은 피하시고, 통증이 심해지면 방문 간호 시 알려주세요. 따뜻한 찜질도 도움이 됩니다.</td>
+              <td>22명</td>
+              <td><button class="btn-sm" onclick="goEducation()">2차 발송 →</button></td>
+            </tr>
+            <tr>
+              <td>2026-05-08</td><td><span class="dose-tag">1차</span></td>
+              <td>이상지질혈증 · 음주</td>
+              <td class="msg-cell">[대화제일의원] 콜레스테롤 관리를 위해 음주량을 줄이는 것이 좋습니다. 기름진 음식을 줄이고 채소와 등푸른 생선을 늘려보세요. 처방받은 약은 매일 같은 시간에 복용해 주세요.</td>
+              <td>15명</td>
+              <td><button class="btn-sm" onclick="goEducation()">2차 발송 →</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== VIEW: 환자 상담 (Two-way) ===== -->
+    <div class="view" id="view-consult">
+      <div class="topbar">
+        <div><h2>환자 상담 <span class="way-badge two">Two-way</span></h2><div class="crumb">홈 / 환자 상담</div></div>
+      </div>
+      <div class="info-banner">
+        <span class="ib-icon">💬</span>
+        <div><b>양방향 상담 대상</b><br>전화·화상·대면 상담이 필요한 환자를 관리합니다. 집중관리군, 교육자료 발송에 응답·질문한 환자, 의원에서 의뢰된 환자가 여기에 모입니다.</div>
+      </div>
+
+      <!-- 기간 설정 -->
+      <div class="panel" style="margin-bottom:20px">
+        <div style="padding:16px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <span style="font-size:13px;font-weight:700;color:var(--navy)">📅 조회 기간</span>
+          <div class="filter-inline">
+            <input type="date" value="2026-05-01"><span class="unit">~</span><input type="date" value="2026-06-05">
+          </div>
+          <div class="filter-chips" style="margin-left:4px">
+            <span class="fchip"><input type="radio" name="period" id="pd1"><label for="pd1">최근 7일</label></span>
+            <span class="fchip"><input type="radio" name="period" id="pd2" checked><label for="pd2">최근 30일</label></span>
+            <span class="fchip"><input type="radio" name="period" id="pd3"><label for="pd3">최근 3개월</label></span>
+          </div>
+          <button class="btn btn-primary" style="margin-left:auto">조회</button>
+        </div>
+      </div>
+
+      <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:22px">
+        <div class="stat c-red"><div class="k"><span class="ic-box">🔴</span> 집중관리군</div><div class="v">23 <small>명</small></div></div>
+        <div class="stat c-blue"><div class="k"><span class="ic-box">↩️</span> 교육 응답·질문</div><div class="v">7 <small>건</small></div></div>
+        <div class="stat c-amber"><div class="k"><span class="ic-box">🏥</span> 의원 의뢰</div><div class="v">4 <small>명</small></div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>상담 대기 / 진행</h3><button class="btn btn-primary">＋ 상담 기록</button></div>
+        <table>
+          <thead><tr><th>환자</th><th>유입 경로</th><th>상담 유형</th><th>상태</th><th>최근 접촉</th></tr></thead>
+          <tbody>
+            <tr onclick="openDetail()"><td class="pname">최재봉</td><td><span class="src-tag intensive">집중관리군</span></td><td>전화</td><td><span class="mini-tag review">대기</span></td><td>2026-06-04</td></tr>
+            <tr onclick="openDetail()"><td class="pname">오미선</td><td><span class="src-tag reply">교육 응답</span></td><td>화상</td><td><span class="mini-tag on">진행중</span></td><td>2026-06-03</td></tr>
+            <tr onclick="openDetail()"><td class="pname">박영수</td><td><span class="src-tag reply">교육 질문</span></td><td>전화</td><td><span class="mini-tag on">진행중</span></td><td>2026-06-02</td></tr>
+            <tr onclick="openDetail()"><td class="pname">천명기</td><td><span class="src-tag refer">의원 의뢰</span></td><td>대면</td><td><span class="mini-tag review">대기</span></td><td>2026-06-02</td></tr>
+            <tr onclick="openDetail()"><td class="pname">윤태진</td><td><span class="src-tag intensive">집중관리군</span></td><td>대면</td><td><span class="mini-tag review">예약</span></td><td>2026-06-05</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== VIEW: 재택의료 ===== -->
+    <div class="view" id="view-homecare">
+      <div class="topbar">
+        <div><h2>재택의료</h2><div class="crumb">홈 / 재택의료</div></div>
+        <div class="top-actions"><button class="btn btn-primary">＋ 방문 일정</button></div>
+      </div>
+      <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:22px">
+        <div class="stat c-green"><div class="k"><span class="ic-box">🏠</span> 재택의료 대상</div><div class="v">42 <small>명</small></div></div>
+        <div class="stat c-blue"><div class="k"><span class="ic-box">🚗</span> 이번 주 방문 예정</div><div class="v">11 <small>건</small></div></div>
+        <div class="stat c-amber"><div class="k"><span class="ic-box">✨</span> 신환 (시범사업)</div><div class="v">3 <small>명</small></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>재택의료 환자</h3></div>
+        <table>
+          <thead><tr><th>환자 / 생년월일</th><th>주요 상병</th><th>방문 주기</th><th>다음 방문</th><th>담당</th></tr></thead>
+          <tbody>
+            <tr onclick="openDetail()"><td><div class="pname">김순례</div><div class="pid">1947-02-09</div></td><td>심부전, 골관절염</td><td>주 1회</td><td>2026-06-07</td><td>장아름 RN</td></tr>
+            <tr onclick="openDetail()"><td><div class="pname">강말순</div><div class="pid">1943-10-30</div></td><td>인지저하, 골다공증</td><td>2주 1회</td><td>2026-06-10</td><td>박혜민</td></tr>
+            <tr onclick="openDetail()"><td><div class="pname">서동욱</div><div class="pid">1950-01-14</div></td><td>COPD, 천식</td><td>주 1회</td><td>2026-06-06</td><td>장아름 RN</td></tr>
+            <tr onclick="openDetail()"><td><div class="pname">표동수</div><div class="pid">1949-07-31</div></td><td>퇴행성관절염</td><td>2주 1회</td><td>2026-06-12</td><td>영양팀</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== VIEW: 지역의원 연계 ===== -->
+    <div class="view" id="view-clinics">
+      <div class="topbar">
+        <div><h2>지역의원 연계</h2><div class="crumb">홈 / 지역의원 연계</div></div>
+        <div class="top-actions"><button class="btn btn-primary">＋ 연계 의원 등록</button></div>
+      </div>
+      <div class="info-banner">
+        <span class="ib-icon">🏥</span>
+        <div><b>지역의원 연계 관리</b><br>일차의료개발센터와 협력하는 지역 의원별 등록 환자, 의뢰 현황, 회송 내역을 관리합니다.</div>
+      </div>
+      <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:22px">
+        <div class="stat c-blue"><div class="k"><span class="ic-box">🏥</span> 연계 의원</div><div class="v">6 <small>개소</small></div></div>
+        <div class="stat c-amber"><div class="k"><span class="ic-box">📥</span> 이번 달 의뢰</div><div class="v">14 <small>건</small></div></div>
+        <div class="stat c-green"><div class="k"><span class="ic-box">📤</span> 회송 완료</div><div class="v">9 <small>건</small></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>연계 의원 목록</h3></div>
+        <table>
+          <thead><tr><th>의원명</th><th>대표원장</th><th>등록 환자</th><th>의뢰 / 회송</th><th>최근 연계</th></tr></thead>
+          <tbody>
+            <tr><td class="pname">일산365의원</td><td>김현우</td><td>38명</td><td>5 / 3</td><td>2026-06-03</td></tr>
+            <tr><td class="pname">백석연합의원</td><td>이수진</td><td>27명</td><td>3 / 2</td><td>2026-06-02</td></tr>
+            <tr><td class="pname">마두가정의학과의원</td><td>박정호</td><td>22명</td><td>2 / 2</td><td>2026-05-29</td></tr>
+            <tr><td class="pname">주엽내과의원</td><td>최민경</td><td>19명</td><td>2 / 1</td><td>2026-05-27</td></tr>
+            <tr><td class="pname">대화제일의원</td><td>정상훈</td><td>15명</td><td>1 / 1</td><td>2026-05-24</td></tr>
+            <tr><td class="pname">호수공원가정의학과</td><td>한지영</td><td>11명</td><td>1 / 0</td><td>2026-05-20</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== VIEW: 고급 기능 ===== -->
+    <div class="view" id="view-advanced">
+      <div class="topbar">
+        <div><h2>고급 기능</h2><div class="crumb">홈 / 고급 기능</div></div>
+      </div>
+      <div class="info-banner">
+        <span class="ib-icon">⚡</span>
+        <div><b>연계 플랫폼 · 도구 모음</b><br>센터에서 운영하는 다른 기능 플랫폼과 도구로 이동합니다. 각 카드를 클릭하면 해당 플랫폼이 열립니다. (링크는 추후 연결)</div>
+      </div>
+      <div class="tool-grid">
+        <a class="tool-card" href="#" onclick="return false"><span class="tc-ic">🩸</span><b>혈당지킴이</b><p>혈당·인슐린 관리 웹앱</p></a>
+        <a class="tool-card" href="#" onclick="return false"><span class="tc-ic">🧪</span><b>건강검진 기록 플랫폼</b><p>검진 추이·결과 관리</p></a>
+        <a class="tool-card" href="#" onclick="return false"><span class="tc-ic">🚑</span><b>응급 분류(KTAS) 도구</b><p>고령자 트리아지 지원</p></a>
+        <a class="tool-card" href="#" onclick="return false"><span class="tc-ic">🥗</span><b>NutriLens 영양관리</b><p>영양 분석·상담 도구</p></a>
+        <a class="tool-card" href="#" onclick="return false"><span class="tc-ic">📚</span><b>교육 매뉴얼 라이브러리</b><p>일차의료 교육 자료</p></a>
+        <a class="tool-card" href="#" onclick="return false"><span class="tc-ic">📊</span><b>통계 / 보고 대시보드</b><p>월별 실적·지표 분석</p></a>
+      </div>
+    </div>
+
+    <!-- ===== VIEW: 환자 등록 ===== -->
+    <div class="view" id="view-register">
+      <div class="back" onclick="goPatients()">← 환자 목록으로</div>
+      <div class="topbar">
+        <div><h2>환자 등록</h2><div class="crumb">홈 / 환자 목록 / 신규 등록</div></div>
+      </div>
+
+      <div class="reg-grid">
+        <!-- QR 영역 -->
+        <div class="qr-box">
+          <h4>QR 등록</h4>
+          <p>환자가 휴대폰으로 QR을 스캔하면<br>등록 폼이 자동으로 열립니다.</p>
+          <div class="qr-img">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+              <rect width="100" height="100" fill="#fff"/>
+              <g fill="#1a3a5c">
+                <rect x="6" y="6" width="22" height="22"/><rect x="10" y="10" width="14" height="14" fill="#fff"/><rect x="13" y="13" width="8" height="8"/>
+                <rect x="72" y="6" width="22" height="22"/><rect x="76" y="10" width="14" height="14" fill="#fff"/><rect x="79" y="13" width="8" height="8"/>
+                <rect x="6" y="72" width="22" height="22"/><rect x="10" y="76" width="14" height="14" fill="#fff"/><rect x="13" y="79" width="8" height="8"/>
+                <rect x="36" y="6" width="5" height="5"/><rect x="46" y="6" width="5" height="5"/><rect x="56" y="6" width="5" height="5"/>
+                <rect x="36" y="16" width="5" height="5"/><rect x="51" y="16" width="5" height="5"/>
+                <rect x="6" y="36" width="5" height="5"/><rect x="16" y="36" width="5" height="5"/><rect x="36" y="36" width="5" height="5"/><rect x="46" y="36" width="5" height="5"/><rect x="61" y="36" width="5" height="5"/><rect x="76" y="36" width="5" height="5"/><rect x="89" y="36" width="5" height="5"/>
+                <rect x="11" y="46" width="5" height="5"/><rect x="31" y="46" width="5" height="5"/><rect x="51" y="46" width="5" height="5"/><rect x="66" y="46" width="5" height="5"/><rect x="84" y="46" width="5" height="5"/>
+                <rect x="6" y="56" width="5" height="5"/><rect x="21" y="56" width="5" height="5"/><rect x="41" y="56" width="5" height="5"/><rect x="56" y="56" width="5" height="5"/><rect x="71" y="56" width="5" height="5"/><rect x="89" y="56" width="5" height="5"/>
+                <rect x="36" y="66" width="5" height="5"/><rect x="46" y="66" width="5" height="5"/><rect x="61" y="66" width="5" height="5"/><rect x="79" y="66" width="5" height="5"/>
+                <rect x="36" y="76" width="5" height="5"/><rect x="51" y="76" width="5" height="5"/><rect x="66" y="76" width="5" height="5"/><rect x="84" y="76" width="5" height="5"/>
+                <rect x="41" y="86" width="5" height="5"/><rect x="56" y="86" width="5" height="5"/><rect x="71" y="86" width="5" height="5"/><rect x="89" y="86" width="5" height="5"/>
+              </g>
+            </svg>
+          </div>
+          <div class="qr-note">또는 아래 양식을 직접 작성하여 등록할 수 있습니다.</div>
+        </div>
+
+        <!-- 입력 폼 -->
+        <div class="reg-card">
+          <!-- 기본 정보 -->
+          <div class="reg-sec">
+            <div class="sec-title">👤 기본 정보</div>
+            <div class="reg-row">
+              <div class="reg-field"><label>이름<span class="req">*</span></label><input placeholder="환자 성명"></div>
+              <div class="reg-field"><label>생년월일<span class="req">*</span></label><input type="date"></div>
+            </div>
+            <div class="reg-row">
+              <div class="reg-field">
+                <label>성별<span class="req">*</span></label>
+                <div class="radio-group">
+                  <span class="radio-pill"><input type="radio" name="sex" id="sex-m"><label for="sex-m">남</label></span>
+                  <span class="radio-pill"><input type="radio" name="sex" id="sex-f"><label for="sex-f">여</label></span>
+                </div>
+              </div>
+              <div class="reg-field"><label>연락처<span class="req">*</span></label><input placeholder="010-0000-0000"></div>
+            </div>
+            <div class="reg-row full">
+              <div class="reg-field"><label>주소</label><input placeholder="도로명 주소"></div>
+            </div>
+          </div>
+
+          <!-- 시범사업 대상 -->
+          <div class="reg-sec">
+            <div class="sec-title">🏠 재택의료 시범사업 대상자</div>
+            <div class="radio-group">
+              <span class="radio-pill"><input type="radio" name="pilot" id="pilot-y"><label for="pilot-y">대상자</label></span>
+              <span class="radio-pill"><input type="radio" name="pilot" id="pilot-n"><label for="pilot-n">비대상자</label></span>
+            </div>
+          </div>
+
+          <!-- 질병명 (중복선택) -->
+          <div class="reg-sec">
+            <div class="sec-title">🩺 질병명 <span style="font-weight:500;color:var(--muted);font-size:12px">(중복 선택 가능)</span></div>
+            <div class="chk-grid">
+              <span class="chk-item"><input type="checkbox" id="d1"><label for="d1"><span class="box">✓</span>고혈압</label></span>
+              <span class="chk-item"><input type="checkbox" id="d2"><label for="d2"><span class="box">✓</span>당뇨병</label></span>
+              <span class="chk-item"><input type="checkbox" id="d3"><label for="d3"><span class="box">✓</span>이상지질혈증</label></span>
+              <span class="chk-item"><input type="checkbox" id="d4"><label for="d4"><span class="box">✓</span>심뇌혈관질환</label></span>
+              <span class="chk-item"><input type="checkbox" id="d5"><label for="d5"><span class="box">✓</span>퇴행성관절염</label></span>
+              <span class="chk-item"><input type="checkbox" id="d6"><label for="d6"><span class="box">✓</span>골다공증</label></span>
+              <span class="chk-item"><input type="checkbox" id="d7"><label for="d7"><span class="box">✓</span>인지저하/치매</label></span>
+              <span class="chk-item"><input type="checkbox" id="d8"><label for="d8"><span class="box">✓</span>COPD/천식</label></span>
+              <span class="chk-item"><input type="checkbox" id="d9"><label for="d9"><span class="box">✓</span>암</label></span>
+              <span class="chk-item"><input type="checkbox" id="d10"><label for="d10"><span class="box">✓</span>기타</label></span>
+            </div>
+          </div>
+
+          <!-- 생활습관 위험요인 (중복선택) -->
+          <div class="reg-sec">
+            <div class="sec-title">⚠️ 생활습관 위험요인 <span style="font-weight:500;color:var(--muted);font-size:12px">(중복 선택 가능)</span></div>
+            <div class="chk-grid cols4">
+              <span class="chk-item"><input type="checkbox" id="r1"><label for="r1"><span class="box">✓</span>흡연</label></span>
+              <span class="chk-item"><input type="checkbox" id="r2"><label for="r2"><span class="box">✓</span>음주</label></span>
+              <span class="chk-item"><input type="checkbox" id="r3"><label for="r3"><span class="box">✓</span>운동부족</label></span>
+              <span class="chk-item"><input type="checkbox" id="r4"><label for="r4"><span class="box">✓</span>영양불량</label></span>
+            </div>
+          </div>
+
+          <!-- 관리군 분류 -->
+          <div class="reg-sec">
+            <div class="sec-title">🏷 관리군 분류</div>
+            <div class="radio-group">
+              <span class="radio-pill group-pill"><input type="radio" name="grp" id="g1"><label for="g1">1군</label></span>
+              <span class="radio-pill group-pill"><input type="radio" name="grp" id="g2"><label for="g2">2군</label></span>
+              <span class="radio-pill group-pill"><input type="radio" name="grp" id="g3"><label for="g3">3군</label></span>
+              <span class="radio-pill group-pill"><input type="radio" name="grp" id="g4"><label for="g4">4군</label></span>
+            </div>
+          </div>
+
+          <!-- 개인정보 동의 -->
+          <div class="reg-sec">
+            <div class="sec-title">📄 개인정보 수집·이용 동의</div>
+            <div class="consent">
+              <div class="ctitle">개인정보 수집·이용에 대한 안내</div>
+              <div class="ctext">
+                일차의료개발센터는 환자 관리 및 의료서비스 제공을 위해 위 개인정보(이름, 생년월일, 성별, 연락처, 주소, 질병정보 등)를 수집·이용합니다.
+                수집된 정보는 환자 케어플랜 수립 및 서비스 기록 관리 목적으로만 활용되며, 관련 법령에 따라 보관됩니다.
+                귀하는 동의를 거부할 권리가 있으나, 미동의 시 서비스 제공이 제한될 수 있습니다.
+              </div>
+              <label class="consent-chk">
+                <input type="checkbox" id="consent">
+                <span>위 개인정보 수집·이용에 동의합니다. (필수)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="reg-actions">
+            <button class="btn btn-ghost" onclick="goPatients()">취소</button>
+            <button class="btn btn-primary" onclick="goPatients()">환자 등록</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== DETAIL VIEW ===== -->
+    <div class="detail" id="detailView">
+      <div class="back" onclick="closeDetail()">← 환자 목록으로</div>
+
+      <div class="pt-head">
+        <div class="avatar">최</div>
+        <div class="info">
+          <h2>최재봉 <span class="tag intensive">● 집중관리군</span></h2>
+          <div class="meta">
+            <span>생년월일 <b>1958-03-11</b></span>
+            <span>남 · <b>68세</b></span>
+            <!-- 등록번호: 본원 등록 환자만 표기 (지역사회 등록 환자는 생략) -->
+            <span>등록번호 <b>P-2024-0317</b></span>
+            <span>주치의 <b>박혜민</b></span>
+            <span>담당간호사 <b>장아름 RN</b></span>
+            <span>등록일 <b>2026-05-20</b></span>
+          </div>
+        </div>
+        <button class="btn btn-ghost">정보 수정</button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'pane-info')">기본정보 · 케어플랜</div>
+        <div class="tab" onclick="switchTab(this,'pane-svc')">서비스 기록</div>
+        <div class="tab" onclick="switchTab(this,'pane-data')">데이터 추이</div>
+      </div>
+
+      <!-- Pane: 기본정보 + 케어플랜 -->
+      <div class="tab-pane active" id="pane-info">
+        <div class="dgrid">
+          <div class="card-box">
+            <h4><span class="ico">👤</span> 기본 정보</h4>
+            <div class="field"><span class="lab">생년월일</span><span class="val">1958-03-11</span></div>
+            <div class="field"><span class="lab">연락처</span><span class="val">010-2345-6789</span></div>
+            <div class="field"><span class="lab">주소</span><span class="val">경기 고양시 일산동구</span></div>
+            <div class="field"><span class="lab">주요 상병</span><span class="val">제2형 당뇨, 고혈압</span></div>
+            <div class="field"><span class="lab">최근 HbA1c</span><span class="val">7.8 %</span></div>
+            <div class="field"><span class="lab">최근 혈압</span><span class="val">142 / 88</span></div>
+            <div class="field"><span class="lab">프로그램</span><span class="val">4주 집중관리</span></div>
+            <div class="field"><span class="lab">진행 단계</span><span class="val">2주차 / 4주</span></div>
+          </div>
+
+          <div class="card-box">
+            <h4><span class="ico">📋</span> 케어플랜</h4>
+            <div class="careplan">
+              <div class="cp-top">
+                <div class="cp-title">혈당 자가관리 교육</div>
+                <span class="mini-tag on">진행중</span>
+              </div>
+              <div class="cp-goal">목표: 공복혈당 130 이하 유지 · 주 3회 자가측정 기록 · 식이일지 작성</div>
+              <div class="cp-foot"><span>담당: 장아름 RN</span><span>2026-05-20 ~ 06-17</span></div>
+            </div>
+            <div class="careplan amber">
+              <div class="cp-top">
+                <div class="cp-title">혈압 관리 및 약물 순응도</div>
+                <span class="mini-tag review">중간점검</span>
+              </div>
+              <div class="cp-goal">목표: 수축기 혈압 140 이하 · 복약 순응도 90% 이상 · 염분 섭취 교육</div>
+              <div class="cp-foot"><span>담당: 박혜민 (의사)</span><span>다음 점검 2026-06-10</span></div>
+            </div>
+            <div class="careplan blue">
+              <div class="cp-top">
+                <div class="cp-title">운동 · 영양 상담</div>
+                <span class="mini-tag on">진행중</span>
+              </div>
+              <div class="cp-goal">목표: 주 150분 유산소 운동 · 영양사 연계 식단 상담 2회</div>
+              <div class="cp-foot"><span>담당: 영양팀 연계</span><span>2026-05-25 ~ 06-17</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane: 서비스 기록 -->
+      <div class="tab-pane" id="pane-svc">
+        <div class="card-box">
+          <div class="svc-toolbar">
+            <h4 style="margin-bottom:0"><span class="ico">🗂</span> 제공 서비스 기록</h4>
+            <button class="btn btn-primary" onclick="toggleForm()">＋ 서비스 기록 추가</button>
+          </div>
+
+          <!-- inline add form (mock) -->
+          <div class="svc-form" id="svcForm" style="display:none">
+            <div class="frow">
+              <div><label>서비스 일자</label><input type="date" value="2026-06-05"></div>
+              <div><label>서비스 유형</label>
+                <select>
+                  <option>대면 진료</option><option>비대면 모니터링</option>
+                  <option>방문 간호</option><option>교육 상담</option><option>영양 상담</option>
+                </select>
+              </div>
+            </div>
+            <div class="frow">
+              <div><label>제공자</label><input value="장아름 RN"></div>
+              <div><label>소요 시간</label><input value="30분"></div>
+            </div>
+            <div style="margin-bottom:12px"><label>상세 내용</label><textarea placeholder="제공한 서비스 내용을 입력하세요..."></textarea></div>
+            <div style="display:flex;gap:10px;justify-content:flex-end">
+              <button class="btn btn-ghost" onclick="toggleForm()">취소</button>
+              <button class="btn btn-primary" onclick="toggleForm()">저장</button>
+            </div>
+          </div>
+
+          <div class="timeline">
+            <div class="tl-item green">
+              <div class="tl-card">
+                <div class="tl-top"><span class="tl-type">방문 간호</span><span class="tl-date">2026-06-03</span></div>
+                <div class="tl-desc">혈당·혈압 측정 및 자가관리 점검. 공복혈당 132mg/dL, 혈압 138/86. 식이일지 확인 후 야식 조절 교육 진행.</div>
+                <div class="tl-by">👩‍⚕️ 장아름 RN · 35분</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-card">
+                <div class="tl-top"><span class="tl-type">대면 진료</span><span class="tl-date">2026-05-29</span></div>
+                <div class="tl-desc">2주차 대면 검토 세션. 약물 순응도 양호. 혈압약 용량 조정 검토, 다음 점검일 지정.</div>
+                <div class="tl-by">🩺 박혜민 (의사) · 20분</div>
+              </div>
+            </div>
+            <div class="tl-item amber">
+              <div class="tl-card">
+                <div class="tl-top"><span class="tl-type">영양 상담</span><span class="tl-date">2026-05-25</span></div>
+                <div class="tl-desc">영양사 연계 1차 식단 상담. 탄수화물 분배 및 저염식 식단표 제공. 2주 후 재상담 예정.</div>
+                <div class="tl-by">🥗 영양팀 · 40분</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-card">
+                <div class="tl-top"><span class="tl-type">교육 상담</span><span class="tl-date">2026-05-20</span></div>
+                <div class="tl-desc">프로그램 등록 및 초기 평가. 자가혈당측정기 사용법 교육, 케어플랜 3건 수립.</div>
+                <div class="tl-by">👩‍⚕️ 장아름 RN · 50분</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane: 데이터 추이 -->
+      <div class="tab-pane" id="pane-data">
+        <div class="card-box">
+          <h4><span class="ico">📊</span> 측정 데이터 추이</h4>
+          <p style="color:var(--muted);font-size:13px;padding:30px 0;text-align:center">
+            혈당 · 혈압 · 체중 등 시계열 차트가 여기에 표시됩니다 (그래프 영역)
+          </p>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+</div>
+
+<script>
+  let lastView = 'view-education';
+
+  function showView(name, el){
+    // 메뉴 활성화 (상위·하위 모두 초기화)
+    document.querySelectorAll('.nav-item, .nav-sub-item').forEach(n=>n.classList.remove('active'));
+    if(el) el.classList.add('active');
+    // 상세화면 닫기
+    document.getElementById('detailView').classList.remove('show');
+    // 해당 view 표시
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    const target = document.getElementById('view-'+name);
+    if(target){ target.classList.add('active'); lastView = 'view-'+name; }
+    window.scrollTo(0,0);
+  }
+  function goEducation(){
+    const menu = document.querySelector('.nav-item[data-view="education"]');
+    showView('education', menu);
+  }
+  function goPatients(){ goEducation(); } // 하위호환
+  function goRegister(){
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.getElementById('detailView').classList.remove('show');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-register').classList.add('active');
+    window.scrollTo(0,0);
+  }
+  function openDetail(){
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('detailView').classList.add('show');
+    window.scrollTo(0,0);
+  }
+  function closeDetail(){
+    document.getElementById('detailView').classList.remove('show');
+    document.getElementById(lastView).classList.add('active');
+    window.scrollTo(0,0);
+  }
+
+  /* ===== 맞춤 환자관리: AI 문구 생성 / 발송 ===== */
+  function updateClinicNote(){ /* 선택만으로 충분, 생성 시 반영 */ }
+  function genMessage(){
+    const ta = document.getElementById('aiMsg');
+    const clinic = document.getElementById('clinicSelect').value;
+    const prefix = clinic ? '['+clinic+']' : '[일차의료개발센터]';
+    const bodies = [
+      ' 골다공증과 고혈압을 함께 관리 중이신 어르신께 안내드립니다. 흡연은 뼈 건강과 혈압 모두에 해로우니 금연이 가장 중요합니다. 짜지 않게 드시고 가벼운 걷기 운동을 꾸준히 해주세요. 궁금하신 점은 회신 주시면 상담 도와드리겠습니다.',
+      ' 안녕하세요. 혈압과 뼈 건강을 위해 오늘도 금연 실천, 저염식, 규칙적인 산책 잊지 마세요. 어지럼증이나 통증이 있으면 연락 주세요.'
+    ];
+    ta.value = prefix + bodies[Math.floor(Math.random()*bodies.length)];
+    updateCharCount();
+  }
+  function updateCharCount(){
+    const el=document.getElementById('aiMsg');
+    const c=document.getElementById('charCount');
+    if(el&&c) c.textContent = el.value.length;
+  }
+  function sendEducation(){
+    const sel = document.querySelectorAll('.patient-chk:checked').length;
+    const msg = document.getElementById('aiMsg').value.trim();
+    if(!msg){ alert('먼저 ② AI 문구를 생성하거나 입력해 주세요.'); return; }
+    if(sel===0){ alert('발송할 환자를 ③ 목록에서 선택해 주세요. (전체 선택도 가능합니다)'); return; }
+    const clinic = document.getElementById('clinicSelect').value || '일차의료개발센터';
+    alert('[발송 미리보기]\n\n발신: '+clinic+'\n대상: 선택 '+sel+'명\n\n문구:\n'+msg+'\n\n※ 디자인 시연용입니다. 실제 문자는 발송되지 않습니다.');
+  }
+  function switchTab(el,id){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById(id).classList.add('active');
+  }
+  function toggleForm(){
+    const f=document.getElementById('svcForm');
+    f.style.display = f.style.display==='none' ? 'block' : 'none';
+  }
+  function toggleFilter(){
+    document.getElementById('filterPanel').classList.toggle('open');
+  }
+
+  /* ===== 데모용 환자 데이터 ===== */
+  // status: intensive(집중관리군)/monitor(비대면모니터링)/home(재택의료)/done(서비스종료)
+  // group: 관리군 1~4 / risks: 생활습관 / dx: 질병
+  const STATUS_META = {
+    intensive:{cls:'intensive', text:'집중관리군'},
+    monitor:{cls:'monitor', text:'비대면모니터링'},
+    home:{cls:'home', text:'재택의료'},
+    done:{cls:'done', text:'서비스종료'},
+  };
+  const PATIENTS = [
+    {name:'최재봉', birth:'1958-03-11', sex:'남', age:68, dxText:'제2형 당뇨, 고혈압', status:'intensive', group:1, prog:50, progText:'2/4주차', last:'2026-06-03', reg:'2026-05-20', dx:['당뇨병','고혈압'], risks:['음주']},
+    {name:'민지환', birth:'1954-07-22', sex:'남', age:72, dxText:'만성신장질환', status:'done', group:3, prog:100, progText:'12/12주차', last:'2026-05-28', reg:'2026-02-10', dx:['기타'], risks:[]},
+    {name:'김순례', birth:'1947-02-09', sex:'여', age:79, dxText:'심부전, 골관절염', status:'home', group:4, prog:30, progText:'진행중', last:'2026-06-04', reg:'2026-05-28', dx:['심뇌혈관질환','퇴행성관절염'], risks:['운동부족']},
+    {name:'박영수', birth:'1961-11-30', sex:'남', age:65, dxText:'고혈압, 이상지질혈증', status:'monitor', group:2, prog:70, progText:'진행중', last:'2026-06-02', reg:'2026-04-15', dx:['고혈압','이상지질혈증'], risks:['흡연','음주']},
+    {name:'이정아', birth:'1968-05-17', sex:'여', age:58, dxText:'제2형 당뇨', status:'monitor', group:2, prog:45, progText:'진행중', last:'2026-05-30', reg:'2026-05-02', dx:['당뇨병'], risks:['영양불량']},
+    {name:'정복순', birth:'1945-09-03', sex:'여', age:80, dxText:'골다공증, 퇴행성관절염', status:'home', group:4, prog:40, progText:'진행중', last:'2026-06-01', reg:'2026-03-22', dx:['골다공증','퇴행성관절염'], risks:['운동부족']},
+    {name:'한상철', birth:'1956-12-21', sex:'남', age:69, dxText:'고혈압', status:'monitor', group:2, prog:55, progText:'진행중', last:'2026-05-29', reg:'2026-05-18', dx:['고혈압'], risks:['흡연']},
+    {name:'오미선', birth:'1963-06-08', sex:'여', age:62, dxText:'당뇨, 이상지질혈증', status:'intensive', group:1, prog:25, progText:'1/4주차', last:'2026-06-04', reg:'2026-06-01', dx:['당뇨병','이상지질혈증'], risks:['영양불량','운동부족']},
+    {name:'서동욱', birth:'1950-01-14', sex:'남', age:76, dxText:'COPD, 천식', status:'home', group:4, prog:60, progText:'진행중', last:'2026-05-27', reg:'2026-01-30', dx:['COPD/천식'], risks:['흡연']},
+    {name:'배현주', birth:'1972-08-25', sex:'여', age:53, dxText:'고혈압', status:'monitor', group:2, prog:35, progText:'진행중', last:'2026-05-26', reg:'2026-05-12', dx:['고혈압'], risks:[]},
+    {name:'윤태진', birth:'1959-04-19', sex:'남', age:67, dxText:'당뇨, 심뇌혈관질환', status:'intensive', group:1, prog:75, progText:'3/4주차', last:'2026-06-03', reg:'2026-05-10', dx:['당뇨병','심뇌혈관질환'], risks:['음주','흡연']},
+    {name:'강말순', birth:'1943-10-30', sex:'여', age:82, dxText:'인지저하, 골다공증', status:'home', group:4, prog:20, progText:'진행중', last:'2026-06-02', reg:'2026-04-05', dx:['인지저하/치매','골다공증'], risks:[]},
+    {name:'임경호', birth:'1965-02-28', sex:'남', age:61, dxText:'이상지질혈증', status:'monitor', group:3, prog:50, progText:'진행중', last:'2026-05-24', reg:'2026-03-15', dx:['이상지질혈증'], risks:['음주']},
+    {name:'조영자', birth:'1951-07-07', sex:'여', age:74, dxText:'당뇨, 고혈압', status:'intensive', group:1, prog:50, progText:'2/4주차', last:'2026-06-01', reg:'2026-05-25', dx:['당뇨병','고혈압'], risks:['운동부족']},
+    {name:'신광수', birth:'1948-11-11', sex:'남', age:77, dxText:'암(위암 추적관리)', status:'done', group:3, prog:100, progText:'종결', last:'2026-05-15', reg:'2025-12-20', dx:['암'], risks:[]},
+    {name:'권나래', birth:'1980-03-09', sex:'여', age:45, dxText:'고혈압', status:'monitor', group:2, prog:30, progText:'진행중', last:'2026-05-31', reg:'2026-05-20', dx:['고혈압'], risks:['흡연','영양불량']},
+    {name:'홍판석', birth:'1957-06-16', sex:'남', age:68, dxText:'당뇨, 퇴행성관절염', status:'home', group:4, prog:45, progText:'진행중', last:'2026-06-04', reg:'2026-02-28', dx:['당뇨병','퇴행성관절염'], risks:['음주']},
+    {name:'문해숙', birth:'1962-09-22', sex:'여', age:63, dxText:'이상지질혈증, 골다공증', status:'monitor', group:2, prog:40, progText:'진행중', last:'2026-05-28', reg:'2026-04-22', dx:['이상지질혈증','골다공증'], risks:[]},
+    {name:'천명기', birth:'1953-05-05', sex:'남', age:73, dxText:'심뇌혈관질환', status:'intensive', group:1, prog:25, progText:'1/4주차', last:'2026-06-05', reg:'2026-06-02', dx:['심뇌혈관질환'], risks:['흡연','음주']},
+    {name:'노은영', birth:'1975-12-01', sex:'여', age:50, dxText:'당뇨', status:'monitor', group:3, prog:60, progText:'진행중', last:'2026-05-23', reg:'2026-03-30', dx:['당뇨병'], risks:['영양불량']},
+    {name:'구자룡', birth:'1946-08-18', sex:'남', age:79, dxText:'COPD, 고혈압', status:'home', group:4, prog:35, progText:'진행중', last:'2026-06-03', reg:'2026-01-12', dx:['COPD/천식','고혈압'], risks:['흡연']},
+    {name:'장미경', birth:'1969-04-27', sex:'여', age:57, dxText:'고혈압, 당뇨', status:'monitor', group:2, prog:50, progText:'진행중', last:'2026-05-29', reg:'2026-05-08', dx:['고혈압','당뇨병'], risks:['운동부족']},
+    {name:'엄기복', birth:'1955-10-14', sex:'남', age:70, dxText:'당뇨, 이상지질혈증', status:'intensive', group:1, prog:75, progText:'3/4주차', last:'2026-06-04', reg:'2026-05-14', dx:['당뇨병','이상지질혈증'], risks:['음주']},
+    {name:'백진희', birth:'1978-01-23', sex:'여', age:47, dxText:'고혈압', status:'done', group:2, prog:100, progText:'종결', last:'2026-05-10', reg:'2026-01-25', dx:['고혈압'], risks:[]},
+    {name:'표동수', birth:'1949-07-31', sex:'남', age:75, dxText:'퇴행성관절염, 골다공증', status:'home', group:4, prog:30, progText:'진행중', last:'2026-06-02', reg:'2026-02-18', dx:['퇴행성관절염','골다공증'], risks:['운동부족']},
+    {name:'마선영', birth:'1964-11-06', sex:'여', age:61, dxText:'인지저하', status:'monitor', group:3, prog:40, progText:'진행중', last:'2026-05-25', reg:'2026-04-10', dx:['인지저하/치매'], risks:[]},
+  ];
+
+  /* 데모용 환자 추가 생성 (총 100명) */
+  (function expandPatients(){
+    const surnames='김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민';
+    const given=['영수','순례','복순','상철','미선','동욱','현주','태진','말순','경호','영자','광수','나래','판석','해숙','명기','은영','자룡','미경','기복','진희','동수','선영','정호','말자','병국','옥분','재현','순자','강민','지원','수남','경자','형식','말순','대근','순옥','병철','금자','진수'];
+    const DX=['고혈압','당뇨병','이상지질혈증','심뇌혈관질환','퇴행성관절염','골다공증','인지저하/치매','COPD/천식','암','기타'];
+    const RISK=['흡연','음주','운동부족','영양불량'];
+    const STATUS=['intensive','monitor','monitor','monitor','home','home','done']; // 분포 가중
+    let seed=42;
+    const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+    const pick=a=>a[Math.floor(rnd()*a.length)];
+    const need=100-PATIENTS.length;
+    for(let i=0;i<need;i++){
+      const sex=rnd()<0.48?'남':'여';
+      const age=45+Math.floor(rnd()*42); // 45~86
+      const by=2026-age;
+      const bm=String(1+Math.floor(rnd()*12)).padStart(2,'0');
+      const bd=String(1+Math.floor(rnd()*28)).padStart(2,'0');
+      const st=pick(STATUS);
+      const grp = st==='intensive'?1 : st==='monitor'?(rnd()<0.5?2:3) : st==='home'?4 : (1+Math.floor(rnd()*4));
+      // 질병 1~3개
+      const ndx=1+Math.floor(rnd()*3); const dxset=new Set();
+      while(dxset.size<ndx) dxset.add(pick(DX));
+      const dx=[...dxset];
+      // 생활습관 0~2개
+      const nr=Math.floor(rnd()*3); const rset=new Set();
+      while(rset.size<nr) rset.add(pick(RISK));
+      const risks=[...rset];
+      // 등록일 2025-12 ~ 2026-06
+      const rmM=1+Math.floor(rnd()*6); const regM=rmM; // 2026-01~06
+      const reg='2026-'+String(regM).padStart(2,'0')+'-'+String(1+Math.floor(rnd()*27)).padStart(2,'0');
+      const last='2026-'+String(5+Math.floor(rnd()*2)).padStart(2,'0')+'-'+String(1+Math.floor(rnd()*27)).padStart(2,'0');
+      const prog = st==='done'?100:(20+Math.floor(rnd()*8)*10);
+      const progText = st==='done'?'종결':(st==='intensive'?(Math.ceil(prog/25)+'/4주차'):'진행중');
+      const name=pick(surnames)+pick(given);
+      PATIENTS.push({name,birth:by+'-'+bm+'-'+bd,sex,age,dxText:dx.join(', '),status:st,group:grp,prog,progText,last,reg,dx,risks});
+    }
+  })();
+
+  function statusTag(s){
+    const m = STATUS_META[s];
+    return '<span class="tag '+m.cls+'">● '+m.text+'</span>';
+  }
+  function rowHtml(p,idx){
+    return '<tr>'+
+      '<td><input type="checkbox" class="row-chk patient-chk" onclick="event.stopPropagation();updateSelCount()"></td>'+
+      '<td onclick="openDetail()"><div class="pname">'+p.name+'</div><div class="pid">'+p.birth+'</div></td>'+
+      '<td onclick="openDetail()">'+p.sex+' · '+p.age+'세</td>'+
+      '<td onclick="openDetail()">'+p.dxText+'</td>'+
+      '<td onclick="openDetail()">'+statusTag(p.status)+'</td>'+
+      '<td onclick="openDetail()"><div class="prog"><div class="bar"><div class="fill" style="width:'+p.prog+'%"></div></div><small>'+p.progText+'</small></div></td>'+
+      '<td onclick="openDetail()">'+p.last+'</td>'+
+    '</tr>';
+  }
+  function renderPatients(list){
+    const tb = document.getElementById('patientTbody');
+    tb.innerHTML = list.map(rowHtml).join('');
+    document.getElementById('patientCount').textContent = list.length+'명';
+    document.getElementById('noResult').style.display = list.length ? 'none' : 'block';
+    const sa=document.getElementById('selectAll'); if(sa) sa.checked=false;
+    updateSelCount();
+  }
+  function toggleSelectAll(el){
+    document.querySelectorAll('.patient-chk').forEach(c=>c.checked=el.checked);
+    updateSelCount();
+  }
+  function updateSelCount(){
+    const n=document.querySelectorAll('.patient-chk:checked').length;
+    const lab=document.getElementById('selCount'); if(lab) lab.textContent=n+'명 선택';
+  }
+
+  function checkedVals(ids){
+    return ids.filter(id=>{const el=document.getElementById(id);return el&&el.checked;});
+  }
+  function applyFilter(){
+    let list = PATIENTS.slice();
+
+    // 종결 제외 활성 환자만 보기
+    if(document.getElementById('activeOnly').checked){
+      list = list.filter(p=>p.status!=='done');
+    }
+    // 나이
+    const op = document.getElementById('ageOp').value;
+    const av = parseInt(document.getElementById('ageVal').value,10);
+    if(!isNaN(av)){
+      if(op==='이상') list = list.filter(p=>p.age>=av);
+      else if(op==='이하') list = list.filter(p=>p.age<=av);
+    }
+    // 등록일자
+    const df = document.getElementById('dateFrom').value;
+    const dt = document.getElementById('dateTo').value;
+    if(df) list = list.filter(p=>p.reg>=df);
+    if(dt) list = list.filter(p=>p.reg<=dt);
+    // 관리군
+    const groups = [];
+    [['fg1',1],['fg2',2],['fg3',3],['fg4',4]].forEach(([id,g])=>{if(document.getElementById(id).checked)groups.push(g);});
+    if(groups.length) list = list.filter(p=>groups.includes(p.group));
+    // 환자 상태 (체크된 상태 중 하나라도 일치)
+    const statuses = [];
+    [['fs1','intensive'],['fs3','done'],['fs4','home'],['fs5','monitor']].forEach(([id,s])=>{if(document.getElementById(id).checked)statuses.push(s);});
+    if(statuses.length) list = list.filter(p=>statuses.includes(p.status));
+    // 생활습관 (선택한 것 모두 가진 환자)
+    const riskMap = {fr1:'흡연',fr2:'음주',fr3:'운동부족',fr4:'영양불량'};
+    const risks = Object.keys(riskMap).filter(id=>document.getElementById(id).checked).map(id=>riskMap[id]);
+    if(risks.length) list = list.filter(p=>risks.every(r=>p.risks.includes(r)));
+    // 질병 (선택한 것 중 하나라도 가진 환자)
+    const dxMap = {fd1:'고혈압',fd2:'당뇨병',fd3:'이상지질혈증',fd4:'심뇌혈관질환',fd5:'퇴행성관절염',fd6:'골다공증',fd7:'인지저하/치매',fd8:'COPD/천식',fd9:'암',fd10:'기타'};
+    const dxs = Object.keys(dxMap).filter(id=>document.getElementById(id).checked).map(id=>dxMap[id]);
+    if(dxs.length) list = list.filter(p=>dxs.some(d=>p.dx.includes(d)));
+
+    renderPatients(list);
+  }
+  function resetFilter(){
+    document.querySelectorAll('#filterPanel input[type="checkbox"]').forEach(c=>c.checked=false);
+    document.getElementById('ageOp').value='전체';
+    document.getElementById('ageVal').value='';
+    document.getElementById('dateFrom').value='';
+    document.getElementById('dateTo').value='';
+    renderPatients(PATIENTS);
+  }
+
+  // 관제센터 dot 격자 (실제 환자 데이터 기준)
+  function renderControlCenter(){
+    const grid = document.getElementById('ccDotGrid');
+    if(!grid) return;
+    // 신호등 매핑: 집중관리군→red, 비대면모니터링→amber, 재택/안정추적→green, 서비스종료→black
+    const order = [
+      {st:'intensive', cls:'red',   label:'집중관리군'},
+      {st:'monitor',   cls:'amber', label:'비대면 모니터링'},
+      {st:'home',      cls:'green', label:'안정/추적관리'},
+      {st:'done',      cls:'black', label:'서비스종료'},
+    ];
+    grid.innerHTML='';
+    const counts={};
+    order.forEach(o=>{
+      const n = PATIENTS.filter(p=>p.status===o.st).length;
+      counts[o.cls]=n;
+      for(let i=0;i<n;i++){
+        const d=document.createElement('div');
+        d.className='cc-px '+o.cls; d.title=o.label;
+        grid.appendChild(d);
+      }
+    });
+    // 범례 수치 갱신
+    const lg=document.querySelectorAll('.cc-legend .ccl b');
+    if(lg.length===4){lg[0].textContent=counts.red;lg[1].textContent=counts.amber;lg[2].textContent=counts.green;lg[3].textContent=counts.black;}
+    const sub=document.querySelector('.cc-sub');
+    if(sub) sub.textContent='환자 1명 = dot 1개 · 전체 '+PATIENTS.length+'명';
+  }
+
+  // 초기 렌더
+  renderControlCenter();
+  renderPatients(PATIENTS);
+</script>
+</body>
+</html>
