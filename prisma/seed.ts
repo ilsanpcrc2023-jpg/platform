@@ -94,6 +94,7 @@ async function main() {
   console.log("🌱 Seeding database...");
 
   // 초기화
+  await prisma.measurement.deleteMany();
   await prisma.serviceRecord.deleteMany();
   await prisma.carePlan.deleteMany();
   await prisma.patient.deleteMany();
@@ -106,6 +107,7 @@ async function main() {
 
   // 본원 등록번호: 앞쪽 일부 환자에만 부여 (지역사회 등록은 null)
   let createdFirstId = 0;
+  const createdList: { id: number; dx: string[] }[] = [];
   for (let i = 0; i < patients.length; i++) {
     const p = patients[i];
     const created = await prisma.patient.create({
@@ -129,7 +131,63 @@ async function main() {
       },
     });
     if (i === 0) createdFirstId = created.id;
+    createdList.push({ id: created.id, dx: p.dx });
   }
+
+  // 측정 데이터 추이 생성 (환자별 6주간 주 1회 시계열, id 기반 결정적 생성)
+  const measurementRows: {
+    patientId: number;
+    date: string;
+    fbs: number | null;
+    sys: number;
+    dia: number;
+    weight: number;
+  }[] = [];
+  for (const c of createdList) {
+    let ms = (c.id * 2654435761) & 0x7fffffff; // id 기반 시드
+    const r = () => {
+      ms = (ms * 1103515245 + 12345) & 0x7fffffff;
+      return ms / 0x7fffffff;
+    };
+    const diabetic = c.dx.includes("당뇨병");
+    const hyper = c.dx.includes("고혈압") || c.dx.includes("심뇌혈관질환");
+    // 기준값 + 점진적 개선 추세
+    let fbs = diabetic ? 150 + Math.floor(r() * 30) : 95 + Math.floor(r() * 20);
+    let sys = hyper ? 150 + Math.floor(r() * 15) : 122 + Math.floor(r() * 12);
+    let dia = hyper ? 92 + Math.floor(r() * 8) : 76 + Math.floor(r() * 8);
+    let weight = 55 + Math.floor(r() * 30) + Math.round(r() * 10) / 10;
+    // 6주: 2026-04-27 ~ 2026-06-01 (월요일 기준)
+    const dates = ["2026-04-27", "2026-05-04", "2026-05-11", "2026-05-18", "2026-05-25", "2026-06-01"];
+    for (const date of dates) {
+      measurementRows.push({
+        patientId: c.id,
+        date,
+        fbs: diabetic ? fbs : Math.round(fbs),
+        sys,
+        dia,
+        weight: Math.round(weight * 10) / 10,
+      });
+      // 다음 주: 개선 추세 + 소폭 변동
+      fbs = Math.max(90, fbs - 2 - Math.floor(r() * 4) + (r() < 0.3 ? 5 : 0));
+      sys = Math.max(115, sys - 1 - Math.floor(r() * 3) + (r() < 0.3 ? 4 : 0));
+      dia = Math.max(70, dia - Math.floor(r() * 2) + (r() < 0.3 ? 3 : 0));
+      weight = Math.max(45, weight - Math.round(r() * 6) / 10);
+    }
+  }
+  // 첫 환자(최재봉): 기존 기록과 일관된 현실값으로 마지막 포인트 보정
+  const firstRows = measurementRows.filter((m) => m.patientId === createdFirstId);
+  if (firstRows.length === 6) {
+    const realistic = [
+      { fbs: 168, sys: 150, dia: 92, weight: 74.2 },
+      { fbs: 159, sys: 147, dia: 90, weight: 73.8 },
+      { fbs: 151, sys: 144, dia: 89, weight: 73.5 },
+      { fbs: 145, sys: 142, dia: 88, weight: 73.1 },
+      { fbs: 138, sys: 140, dia: 87, weight: 72.6 },
+      { fbs: 132, sys: 138, dia: 86, weight: 72.3 },
+    ];
+    firstRows.forEach((m, i) => Object.assign(m, realistic[i]));
+  }
+  await prisma.measurement.createMany({ data: measurementRows });
 
   // 첫 환자(최재봉) 상세: 기본정보 보강 + 케어플랜 + 서비스 기록
   await prisma.patient.update({

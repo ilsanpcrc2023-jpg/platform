@@ -3,9 +3,11 @@
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { STATUS_META, type Patient } from "@/lib/meta";
+import TrendChart from "@/components/TrendChart";
 
 type CarePlan = { id: number; title: string; goal: string; owner: string; period: string; statusTag: string; color: string };
 type ServiceRecord = { id: number; date: string; type: string; desc: string; by: string; duration: string; tone: string };
+type Measurement = { id: number; date: string; fbs: number | null; sys: number | null; dia: number | null; weight: number | null };
 
 const SVC_TYPES = ["대면 진료", "비대면 모니터링", "방문 간호", "교육 상담", "영양 상담"];
 
@@ -15,6 +17,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
   const [patient, setPatient] = useState<Patient | null>(null);
   const [carePlans, setCarePlans] = useState<CarePlan[]>([]);
   const [records, setRecords] = useState<ServiceRecord[]>([]);
+  const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [tab, setTab] = useState<"info" | "svc" | "data">("info");
   const [showForm, setShowForm] = useState(false);
 
@@ -32,6 +35,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
         setPatient(d.patient);
         setCarePlans(d.carePlans || []);
         setRecords(d.serviceRecords || []);
+        setMeasurements(d.measurements || []);
       });
   };
   useEffect(load, [id]);
@@ -162,12 +166,45 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
 
       {tab === "data" && (
         <div className="tab-pane active">
-          <div className="card-box">
-            <h4><span className="ico">📊</span> 측정 데이터 추이</h4>
-            <p style={{ color: "var(--muted)", fontSize: 13, padding: "30px 0", textAlign: "center" }}>
-              혈당 · 혈압 · 체중 등 시계열 차트가 여기에 표시됩니다 (그래프 영역)
-            </p>
-          </div>
+          {measurements.length === 0 ? (
+            <div className="card-box">
+              <h4><span className="ico">📊</span> 측정 데이터 추이</h4>
+              <p style={{ color: "var(--muted)", fontSize: 13, padding: "30px 0", textAlign: "center" }}>측정 기록이 없습니다.</p>
+            </div>
+          ) : (
+            (() => {
+              const labels = measurements.map((m) => m.date);
+              return (
+                <div style={{ display: "grid", gap: 18 }}>
+                  <div className="dgrid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+                    <TrendChart
+                      title="공복혈당 추이"
+                      unit="mg/dL"
+                      labels={labels}
+                      hint="목표: 130 이하"
+                      series={[{ label: "공복혈당", color: "var(--blue)", data: measurements.map((m) => m.fbs) }]}
+                    />
+                    <TrendChart
+                      title="혈압 추이"
+                      unit="mmHg"
+                      labels={labels}
+                      hint="목표: 140/90 미만"
+                      series={[
+                        { label: "수축기", color: "var(--red)", data: measurements.map((m) => m.sys) },
+                        { label: "이완기", color: "var(--amber)", data: measurements.map((m) => m.dia) },
+                      ]}
+                    />
+                  </div>
+                  <TrendChart
+                    title="체중 추이"
+                    unit="kg"
+                    labels={labels}
+                    series={[{ label: "체중", color: "var(--green)", data: measurements.map((m) => m.weight) }]}
+                  />
+                </div>
+              );
+            })()
+          )}
         </div>
       )}
     </div>

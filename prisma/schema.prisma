@@ -38,6 +38,19 @@ model Patient {
 
   carePlans      CarePlan[]
   serviceRecords ServiceRecord[]
+  measurements   Measurement[]
+}
+
+// 측정 데이터 추이 (혈당·혈압·체중 시계열)
+model Measurement {
+  id        Int     @id @default(autoincrement())
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patientId Int
+  date      String // YYYY-MM-DD
+  fbs       Int? // 공복혈당 mg/dL
+  sys       Int? // 수축기 혈압
+  dia       Int? // 이완기 혈압
+  weight    Float? // 체중 kg
 }
 
 // 케어플랜

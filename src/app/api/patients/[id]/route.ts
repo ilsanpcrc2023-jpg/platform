@@ -13,6 +13,7 @@ export async function GET(
     include: {
       carePlans: true,
       serviceRecords: { orderBy: { date: "desc" } },
+      measurements: { orderBy: { date: "asc" } },
     },
   });
   if (!patient) {
@@ -22,6 +23,7 @@ export async function GET(
     patient: toPatient(patient),
     carePlans: patient.carePlans,
     serviceRecords: patient.serviceRecords,
+    measurements: patient.measurements,
   });
 }
 
